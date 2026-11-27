@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f5f9e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Congélateur</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #edf3fa; --card: #ffffff; --txt: #13202e; --muted: #56677a; --line: #d3dfec;
+    --acc: #1f5f9e; --acc-txt: #ffffff; --low: #b3261e; --soft: #e1ebf6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1622; --card: #172332; --txt: #e8eef6; --muted: #93a5ba; --line: #29394d;
+      --acc: #5da5ea; --acc-txt: #061626; --low: #ff8a80; --soft: #1e2d40;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html, body { margin: 0; max-width: 100%; overflow-x: hidden; background: var(--bg); color: var(--txt);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg);
+    padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  h1 { margin: 0; font-size: 21px; }
+  .qui { border: 0; background: var(--soft); color: var(--txt); border-radius: 999px;
+    padding: 6px 12px; font-size: 14px; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .tabs { display: flex; gap: 6px; margin-top: 10px; }
+  .tabs button { flex: 1; padding: 9px 0; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card); color: var(--txt); font-size: 15px; font-weight: 600; }
+  .tabs button.on { background: var(--acc); color: var(--acc-txt); border-color: var(--acc); }
+  main { padding: 12px 16px 100px; max-width: 640px; margin: 0 auto; }
+  .row { display: flex; align-items: center; gap: 8px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 14px; padding: 10px 10px 10px 14px; margin-bottom: 8px; }
+  .row.vide { opacity: .55; }
+  .info { flex: 1; min-width: 0; }
+  .nom { font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qte { min-width: 46px; text-align: center; font-size: 24px; font-weight: 750; font-variant-numeric: tabular-nums; }
+  .row.bas .qte { color: var(--low); }
+  .btn { width: 50px; height: 50px; flex: none; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--soft); color: var(--txt); font-size: 26px; font-weight: 700; line-height: 1; }
+  .btn.moins { background: var(--acc); color: var(--acc-txt); border-color: var(--acc); }
+  .btn:active { transform: scale(.94); }
+  .btn:disabled { opacity: .35; }
+  .total { text-align: center; color: var(--muted); font-size: 14px; margin: 14px 0 6px; }
+  .ajout { background: var(--card); border: 1px dashed var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 14px; }
+  .ajout summary { font-weight: 600; cursor: pointer; }
+  .ajout form { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--txt); min-width: 0; }
+  input[name=nom] { flex: 1 1 160px; } input[name=qte] { width: 80px; }
+  .ok { padding: 10px 16px; border-radius: 10px; border: 0; background: var(--acc); color: var(--acc-txt); font: inherit; font-weight: 650; }
+  .h { padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: 15px; display: flex; gap: 10px; }
+  .h .d { color: var(--muted); font-size: 13px; min-width: 92px; }
+  .h .c { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 32px; text-align: right; }
+  .vide-msg { color: var(--muted); text-align: center; padding: 30px 0; }
+  #toast { position: fixed; left: 16px; right: 16px; bottom: 18px; margin: 0 auto; max-width: 480px;
+    background: var(--txt); color: var(--bg); border-radius: 12px; padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 15px; transform: translateY(160%); transition: transform .2s; z-index: 10; }
+  #toast.show { transform: none; }
+  #toast button { background: transparent; border: 0; color: var(--acc); font: inherit; font-weight: 700; padding: 4px 6px; }
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
+  #modal.show { display: flex; }
+  .box { background: var(--card); border-radius: 16px; padding: 20px; width: 100%; max-width: 360px; }
+  .box h2 { margin: 0 0 6px; font-size: 18px; }
+  .box p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  .box label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .box input { width: 100%; margin-bottom: 12px; }
+  .box .msg { color: var(--low); font-size: 14px; min-height: 1em; margin: -4px 0 10px; }
+  .err { color: var(--low); font-size: 14px; text-align: center; margin: 8px 0; }
+  @media (max-width: 400px) {
+    header { padding: 12px 12px 8px; }
+    main { padding: 10px 12px 100px; }
+    .row { gap: 6px; padding: 8px 8px 8px 12px; }
+    .btn { width: 44px; height: 44px; font-size: 24px; }
+    .qte { min-width: 36px; font-size: 22px; }
+    .nom { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>❄️ Congélateur</h1>
+    <button class="qui" id="quiBtn" onclick="ouvrirReglages()">…</button>
+  </div>
+  <div class="sub" id="sub">Chargement…</div>
+  <div class="tabs">
+    <button id="tInv" class="on" onclick="onglet('inv')">Inventaire</button>
+    <button id="tHis" onclick="onglet('his')">Historique</button>
+  </div>
+</header>
+
+<main>
+  <div id="err" class="err" hidden></div>
+  <section id="inv">
+    <div id="liste"></div>
+    <div class="total" id="total"></div>
+    <details class="ajout">
+      <summary>➕ Ajouter une coupe ou des paquets</summary>
+      <form onsubmit="ajouter(event)">
+        <input name="nom" placeholder="Ex. Steak haché" list="noms" required autocomplete="off">
+        <input name="qte" type="number" min="1" value="1" inputmode="numeric" required>
+        <button class="ok">Ajouter</button>
+        <datalist id="noms"></datalist>
+      </form>
+    </details>
+  </section>
+  <section id="his" hidden><div id="histo"></div></section>
+</main>
+
+<div id="toast"><span id="toastTxt"></span><button id="toastBtn">Annuler</button></div>
+
+<div id="modal">
+  <div class="box">
+    <h2>Bienvenue!</h2>
+    <p>Une seule fois sur ce téléphone.</p>
+    <label for="nomInput">Ton prénom</label>
+    <input id="nomInput" placeholder="Ton prénom" maxlength="30" autocomplete="given-name">
+    <label for="codeInput">Code d'accès</label>
+    <input id="codeInput" placeholder="4 chiffres" inputmode="numeric" maxlength="10" autocomplete="off">
+    <div class="msg" id="modalMsg"></div>
+    <button class="ok" style="width:100%" id="modalOk" onclick="sauverReglages()">OK</button>
+  </div>
+</div>
+
+<script>
+  // Adresse de l'API (Google Apps Script « Congelateur », compte commun).
+  const API = 'https://script.google.com/macros/s/AKfycby8wuguCfQjH_CugTZRUcqyYR16hJiaUfqD933gUubgqvDM5r7ctF2bM-3cvslQouXF/exec';
+
+  let inventaire = [];
+  let enCours = 0;          // changements envoyés, pas encore confirmés
+  let toastTimer = null;
+  let ongletActif = 'inv';
+
+  function store(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
+  }
+  let qui = store('qui') || '';
+  let code = store('code') || '';
+
+  // ---------- appels au serveur ----------
+  async function appel(params, ecriture) {
+    const corps = Object.assign({ code: code }, params);
+    let r;
+    if (ecriture) {
+      // Corps en texte : pas de pré-vérification CORS, Apps Script lit le JSON.
+      r = await fetch(API, { method: 'POST', body: JSON.stringify(corps), credentials: 'omit' });
+    } else {
+      r = await fetch(API + '?' + new URLSearchParams(corps).toString(), { credentials: 'omit', cache: 'no-store' });
+    }
+    if (!r.ok) throw new Error('Serveur ' + r.status);
+    const j = await r.json();
+    if (!j.ok) {
+      if (j.erreur === 'CODE') { ouvrirReglages('Code d\'accès incorrect.'); throw new Error('Code d\'accès incorrect'); }
+      throw new Error(j.erreur);
+    }
+    return j.data;
+  }
+
+  // ---------- affichage ----------
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function quand(iso) {
+    if (!iso) return '';
+    const d = new Date(iso), now = new Date();
+    const min = Math.round((now - d) / 60000);
+    if (min < 1) return "à l'instant";
+    if (min < 60) return 'il y a ' + min + ' min';
+    const memeJour = d.toDateString() === now.toDateString();
+    const hier = new Date(now - 86400000).toDateString() === d.toDateString();
+    const h = d.toLocaleTimeString('fr-CA', {hour: '2-digit', minute: '2-digit'});
+    if (memeJour) return "aujourd'hui " + h;
+    if (hier) return 'hier ' + h;
+    return d.toLocaleDateString('fr-CA', {day: 'numeric', month: 'short'}) + ' ' + h;
+  }
+
+  function erreur(e) {
+    const el = document.getElementById('err');
+    el.textContent = 'Oups : ' + (e && e.message ? e.message : e) + ' — vérifie la connexion internet.';
+    el.hidden = false;
+  }
+  function okReseau() { document.getElementById('err').hidden = true; }
+
+  function afficher() {
+    document.getElementById('quiBtn').textContent = qui ? '👤 ' + qui : '👤 Qui?';
+    const liste = document.getElementById('liste');
+    if (!inventaire.length) { liste.innerHTML = '<div class="vide-msg">Inventaire vide.</div>'; }
+    else {
+      liste.innerHTML = inventaire.map((it, i) => {
+        const cls = it.paquets === 0 ? 'row vide' : (it.paquets <= 2 ? 'row bas' : 'row');
+        const meta = it.modifie ? quand(it.modifie) + (it.par ? ' · ' + esc(it.par) : '') : '';
+        return '<div class="' + cls + '">' +
+          '<div class="info"><div class="nom">' + esc(it.coupe) + '</div><div class="meta">' + meta + '</div></div>' +
+          '<button class="btn moins" aria-label="Prendre un paquet de ' + esc(it.coupe) + '" onclick="changer(' + i + ',-1)"' + (it.paquets === 0 ? ' disabled' : '') + '>−</button>' +
+          '<div class="qte">' + it.paquets + '</div>' +
+          '<button class="btn" aria-label="Ajouter un paquet de ' + esc(it.coupe) + '" onclick="changer(' + i + ',1)">+</button>' +
+        '</div>';
+      }).join('');
+    }
+    const tot = inventaire.reduce((s, it) => s + it.paquets, 0);
+    document.getElementById('total').textContent = tot + ' paquets au total';
+    document.getElementById('noms').innerHTML = inventaire.map(it => '<option value="' + esc(it.coupe) + '">').join('');
+  }
+  function marquerAJour() {
+    document.getElementById('sub').textContent = 'À jour ' + new Date().toLocaleTimeString('fr-CA', {hour: '2-digit', minute: '2-digit'});
+  }
+
+  // ---------- actions ----------
+  async function rafraichir() {
+    if (!code || enCours > 0) return;
+    try {
+      const data = await appel({ action: 'inventaire' });
+      if (enCours === 0) { inventaire = data; afficher(); marquerAJour(); }
+      okReseau();
+    } catch (e) { erreur(e); }
+    if (ongletActif === 'his') chargerHisto();
+  }
+
+  async function envoyer(coupe, delta) {
+    enCours++;
+    try {
+      const data = await appel({ action: 'changer', coupe: coupe, delta: delta, qui: qui }, true);
+      enCours--;
+      okReseau();
+      if (enCours === 0) { inventaire = data; afficher(); marquerAJour(); }
+    } catch (e) {
+      enCours--;
+      erreur(e);
+      rafraichir();
+    }
+  }
+
+  function changer(i, delta) {
+    if (!qui || !code) { ouvrirReglages(); return; }
+    const it = inventaire[i];
+    if (!it || (delta < 0 && it.paquets === 0)) return;
+    it.paquets += delta; it.modifie = new Date().toISOString(); it.par = qui;   // affichage immédiat
+    afficher();
+    envoyer(it.coupe, delta);
+    if (navigator.vibrate) navigator.vibrate(15);
+    toast((delta < 0 ? '−1 ' : '+1 ') + it.coupe + ' (reste ' + it.paquets + ')', () => {
+      const j = inventaire.findIndex(x => x.coupe === it.coupe);
+      if (j >= 0) { inventaire[j].paquets = Math.max(0, inventaire[j].paquets - delta); afficher(); }
+      envoyer(it.coupe, -delta);
+    });
+  }
+
+  async function ajouter(ev) {
+    ev.preventDefault();
+    if (!qui || !code) { ouvrirReglages(); return; }
+    const f = ev.target, nom = f.nom.value.trim(), q = parseInt(f.qte.value, 10) || 0;
+    if (!nom || q < 1) return;
+    f.reset(); f.qte.value = 1;
+    enCours++;
+    try {
+      const data = await appel({ action: 'ajouter', nom: nom, quantite: q, qui: qui }, true);
+      enCours--;
+      okReseau();
+      if (enCours === 0) { inventaire = data; afficher(); marquerAJour(); }
+      toast('+' + q + ' ' + nom);
+    } catch (e) { enCours--; erreur(e); }
+  }
+
+  function toast(txt, annuler) {
+    const t = document.getElementById('toast'), b = document.getElementById('toastBtn');
+    document.getElementById('toastTxt').textContent = txt;
+    b.hidden = !annuler;
+    b.onclick = () => { t.classList.remove('show'); if (annuler) annuler(); };
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 4000);
+  }
+
+  async function chargerHisto() {
+    try {
+      const rows = await appel({ action: 'historique', n: 60 });
+      const el = document.getElementById('histo');
+      if (!rows.length) { el.innerHTML = '<div class="vide-msg">Aucun changement pour l\'instant.</div>'; return; }
+      el.innerHTML = rows.map(r =>
+        '<div class="h"><span class="d">' + quand(r.date) + '</span>' +
+        '<span class="c">' + (r.changement > 0 ? '+' : '') + r.changement + '</span>' +
+        '<span>' + esc(r.coupe) + ' <span style="color:var(--muted)">→ ' + r.total + (r.par ? ' · ' + esc(r.par) : '') + '</span></span></div>'
+      ).join('');
+    } catch (e) { erreur(e); }
+  }
+
+  function onglet(n) {
+    ongletActif = n;
+    document.getElementById('inv').hidden = n !== 'inv';
+    document.getElementById('his').hidden = n !== 'his';
+    document.getElementById('tInv').classList.toggle('on', n === 'inv');
+    document.getElementById('tHis').classList.toggle('on', n === 'his');
+    if (n === 'his') chargerHisto();
+  }
+
+  // ---------- prénom et code ----------
+  function ouvrirReglages(message) {
+    document.getElementById('nomInput').value = qui;
+    document.getElementById('codeInput').value = code;
+    document.getElementById('modalMsg').textContent = message || '';
+    document.getElementById('modal').classList.add('show');
+    setTimeout(() => document.getElementById(qui ? 'codeInput' : 'nomInput').focus(), 50);
+  }
+  async function sauverReglages() {
+    const n = document.getElementById('nomInput').value.trim();
+    const c = document.getElementById('codeInput').value.trim();
+    const msg = document.getElementById('modalMsg'), bouton = document.getElementById('modalOk');
+    if (!n) { msg.textContent = 'Entre ton prénom.'; return; }
+    if (!c) { msg.textContent = 'Entre le code d\'accès.'; return; }
+    msg.textContent = 'Vérification…'; bouton.disabled = true;
+    const ancien = code; code = c;
+    try {
+      const r = await fetch(API + '?' + new URLSearchParams({ action: 'verifier', code: c }).toString(), { credentials: 'omit', cache: 'no-store' });
+      const j = await r.json();
+      if (!j.ok) { code = ancien; msg.textContent = j.erreur === 'CODE' ? 'Code d\'accès incorrect.' : j.erreur; return; }
+      qui = n; store('qui', n); store('code', c);
+      document.getElementById('modal').classList.remove('show');
+      afficher();
+      rafraichir();
+    } catch (e) {
+      code = ancien; msg.textContent = 'Pas de connexion. Réessaie.';
+    } finally { bouton.disabled = false; }
+  }
+  ['nomInput', 'codeInput'].forEach(id => document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') sauverReglages(); }));
+
+  // Mise à jour automatique : à l'ouverture, au retour dans l'app, et aux 20 secondes.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) rafraichir(); });
+  setInterval(() => { if (!document.hidden) rafraichir(); }, 20000);
+
+  afficher();
+  if (!qui || !code) ouvrirReglages(); else rafraichir();
+</script>
+</body>
+</html>
